@@ -1,9 +1,6 @@
-// ============================================================
-// Константы и состояние
-// ============================================================
 const STORAGE_KEY = 'my-library-books';
 const THEME_KEY = 'my-library-theme';
-const SUPPORT_URL = 'https://yoomoney.ru/...'; // ← замените на вашу ссылку из ЮKassa
+const SUPPORT_URL = 'https://yoomoney.ru/...'; // Позже замените на вашу ссылку
 
 let books = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 let currentFilter = 'all';
@@ -13,9 +10,6 @@ let scanner = null;
 
 const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
 
-// ============================================================
-// Хелперы
-// ============================================================
 function escapeHtml(s = '') {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -28,9 +22,6 @@ function toast(msg) {
   el._t = setTimeout(() => el.hidden = true, 2200);
 }
 
-// ============================================================
-// Тема
-// ============================================================
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   document.getElementById('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
@@ -44,9 +35,6 @@ function toggleTheme() {
 applyTheme(localStorage.getItem(THEME_KEY) || 'light');
 document.getElementById('themeBtn').addEventListener('click', toggleTheme);
 
-// ============================================================
-// Рендер списка
-// ============================================================
 const listEl = document.getElementById('bookList');
 const emptyEl = document.getElementById('empty');
 
@@ -93,10 +81,6 @@ function render() {
     </div>
   `).join('');
 }
-
-// ============================================================
-// Действия с книгой
-// ============================================================
 listEl.addEventListener('click', e => {
   const btn = e.target.closest('button[data-action]');
   if (!btn) return;
@@ -125,7 +109,6 @@ listEl.addEventListener('click', e => {
   }
 });
 
-// Выдача
 document.getElementById('loanCancel').addEventListener('click', () => {
   document.getElementById('loanModal').hidden = true;
 });
@@ -141,9 +124,6 @@ document.getElementById('loanSave').addEventListener('click', () => {
   document.getElementById('loanModal').hidden = true;
 });
 
-// ============================================================
-// Фильтры и поиск
-// ============================================================
 document.querySelectorAll('.filter').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.filter').forEach(b => b.classList.remove('active'));
@@ -154,13 +134,6 @@ document.querySelectorAll('.filter').forEach(btn => {
 });
 
 document.getElementById('searchInput').addEventListener('input', e => {
-  searchQuery = e.target.value.trim();
-  render();
-});
-
-// ============================================================
-// Меню (экспорт/импорт)
-// ============================================================
 const menuEl = document.getElementById('menu');
 document.getElementById('menuBtn').addEventListener('click', e => {
   e.stopPropagation();
@@ -227,10 +200,9 @@ document.getElementById('importFile').addEventListener('change', e => {
   };
   reader.readAsText(file);
 });
-
-// ============================================================
-// Модалка добавления
-// ============================================================
+  searchQuery = e.target.value.trim();
+  render();
+});
 const modal = document.getElementById('modal');
 const openModal = () => { modal.hidden = false; setTimeout(() => document.getElementById('titleInput').focus(), 50); };
 const closeModal = () => {
@@ -243,14 +215,10 @@ document.getElementById('addBtn').addEventListener('click', openModal);
 document.getElementById('cancelBtn').addEventListener('click', closeModal);
 modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
-// Открыть добавление через shortcut PWA
 if (new URLSearchParams(location.search).get('action') === 'add') {
   setTimeout(openModal, 300);
 }
 
-// ============================================================
-// ISBN поиск
-// ============================================================
 async function lookupIsbn(isbn) {
   const clean = String(isbn).replace(/[^0-9X]/gi, '');
   if (!clean) return alert('Введите ISBN');
@@ -275,9 +243,6 @@ async function lookupIsbn(isbn) {
 }
 document.getElementById('lookupBtn').addEventListener('click', () => lookupIsbn(document.getElementById('isbnInput').value));
 
-// ============================================================
-// Сканер штрих-кода (html5-qrcode)
-// ============================================================
 const scanModal = document.getElementById('scanModal');
 
 async function loadQrLib() {
@@ -330,9 +295,6 @@ document.getElementById('scanBtn').addEventListener('click', startScan);
 document.getElementById('scanClose').addEventListener('click', stopScan);
 scanModal.addEventListener('click', e => { if (e.target === scanModal) stopScan(); });
 
-// ============================================================
-// Сохранение книги
-// ============================================================
 document.getElementById('saveBtn').addEventListener('click', () => {
   const title = document.getElementById('titleInput').value.trim();
   if (!title) return alert('Введите название книги');
@@ -352,20 +314,15 @@ document.getElementById('saveBtn').addEventListener('click', () => {
   toast('Книга добавлена');
 });
 
-// ============================================================
-// Кнопка «На книжечку»
-// ============================================================
 document.getElementById('supportBtn').addEventListener('click', () => {
   if (SUPPORT_URL.includes('...')) {
     alert('Добавьте ссылку из ЮKassa в переменную SUPPORT_URL в app.js');
     return;
   }
-  // Запоминаем, что пользователь ушёл на оплату — при возврате покажем спасибо
   localStorage.setItem('supportClickedAt', Date.now());
   window.open(SUPPORT_URL, '_blank');
 });
 
-// При возврате в приложение после оплаты — мягкая благодарность
 window.addEventListener('focus', () => {
   const t = +localStorage.getItem('supportClickedAt') || 0;
   if (t && Date.now() - t > 5000 && Date.now() - t < 15 * 60 * 1000) {
@@ -374,9 +331,6 @@ window.addEventListener('focus', () => {
   }
 });
 
-// ============================================================
-// Установка PWA
-// ============================================================
 let deferredPrompt;
 const installBtn = document.getElementById('installBtn');
 window.addEventListener('beforeinstallprompt', e => {
@@ -392,14 +346,8 @@ installBtn.addEventListener('click', async () => {
   installBtn.hidden = true;
 });
 
-// ============================================================
-// Старт
-// ============================================================
 render();
 
-// ============================================================
-// Service Worker
-// ============================================================
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
 }
