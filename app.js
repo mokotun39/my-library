@@ -193,7 +193,8 @@ window.changeShelf = (id) => {
   } else {
     b.shelfId = null;
   }
-  window.deleteBook = (id) => {
+  };
+window.deleteBook = (id) => {
   if(confirm('Удалить книгу?')) {
     books = books.filter(b => b.id !== id);
     save(); render(); switchScreen('screen-main');
@@ -358,7 +359,10 @@ document.getElementById('searchTitleBtn').addEventListener('click', async () => 
   } catch (e) {
     alert('Ошибка поиска');
   } finally {
-    // Сканер ISBN
+    btn.textContent = '🔍'; btn.disabled = false;
+  }
+});
+// Сканер ISBN
 let scanner = null;
 document.getElementById('scanIsbnBtn').addEventListener('click', async () => {
   document.getElementById('scanModal').hidden = false;

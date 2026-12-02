@@ -1,4 +1,4 @@
-const CACHE = 'library-v11';
+const CACHE = 'library-v12';
 const ASSETS = [
   './', './index.html', './style.css', './app.js', './manifest.json'
 ];
