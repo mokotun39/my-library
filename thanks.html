@@ -2,29 +2,21 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Спасибо!</title>
   <style>
-    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; padding-bottom: 24px; text-align: center; }
-    .thanks { max-width: 380px; }
-    .thanks .emoji { font-size: 5rem; margin-bottom: 20px; animation: pulse 1.6s infinite; }
-    .thanks h1 { font-size: 1.6rem; margin-bottom: 12px; color: var(--accent); }
-    .thanks p { color: var(--text-muted); line-height: 1.5; margin-bottom: 24px; }
-    .thanks a {
-      display: inline-block; padding: 14px 28px; border-radius: 14px;
-      background: var(--accent); color: var(--accent-text);
-      text-decoration: none; font-weight: 600;
-    }
-    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+    body { background: #1e1e1e; color: #e0e0e0; font-family: sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; text-align: center; margin: 0; padding: 20px; }
+    .box { max-width: 400px; }
+    h1 { color: #4a90e2; font-size: 2rem; }
+    a { display: inline-block; margin-top: 20px; padding: 12px 24px; background: #4a90e2; color: #fff; text-decoration: none; border-radius: 8px; font-weight: bold; }
   </style>
 </head>
 <body>
-  <div class="thanks">
-    <div class="emoji">📚</div>
+  <div class="box">
+    <div style="font-size: 5rem;">📚</div>
     <h1>Спасибо за поддержку!</h1>
-    <p>Благодаря вам в моей библиотеке появится ещё одна книжечка. Огромное спасибо — именно такие моменты вдохновляют развивать приложение дальше.</p>
-    <a href="./index.html">← Вернуться к библиотеке</a>
+    <p>Благодаря вам в моей библиотеке появится ещё одна книжечка!</p>
+    <a href="./index.html">← Вернуться</a>
   </div>
 </body>
 </html>

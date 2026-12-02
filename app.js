@@ -1,45 +1,71 @@
 const STORAGE_KEY = 'my-library-books';
-const THEME_KEY = 'my-library-theme';
-const SUPPORT_URL = 'https://yoomoney.ru/...'; // Позже замените на вашу ссылку
+const SHELVES_KEY = 'my-library-shelves';
+const SUPPORT_URL = 'https://yoomoney.ru/...';
 
 let books = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let shelves = JSON.parse(localStorage.getItem(SHELVES_KEY) || '[]');
 let currentFilter = 'all';
+let currentShelf = 'all';
 let searchQuery = '';
 let loanTarget = null;
-let scanner = null;
 
 const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+const saveShelves = () => localStorage.setItem(SHELVES_KEY, JSON.stringify(shelves));
 
 function escapeHtml(s = '') {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-
 function toast(msg) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.hidden = false;
-  clearTimeout(el._t);
-  el._t = setTimeout(() => el.hidden = true, 2200);
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 2200);
 }
 
-function applyTheme(theme) {
-  document.documentElement.setAttribute('data-theme', theme);
-  document.getElementById('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
-  document.getElementById('themeColorMeta').setAttribute('content', theme === 'dark' ? '#1a1611' : '#6b4423');
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.target).classList.add('active');
+    if (btn.dataset.target === 'screen-stats') updateStats();
+  });
+});
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = books.length;
+  document.getElementById('statRead').textContent = books.filter(b => b.status === 'read').length;
+  document.getElementById('statLoaned').textContent = books.filter(b => b.loan).length;
 }
-function toggleTheme() {
-  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  applyTheme(cur);
-  localStorage.setItem(THEME_KEY, cur);
+
+function renderShelves() {
+  const container = document.getElementById('shelvesContainer');
+  let html = `<div class="shelf-chip ${currentShelf === 'all' ? 'active' : ''}" data-shelf="all">Все полки</div>`;
+  shelves.forEach(s => {
+    html += `<div class="shelf-chip ${currentShelf === s ? 'active' : ''}" data-shelf="${escapeHtml(s)}">${escapeHtml(s)}</div>`;
+  });
+  container.innerHTML = html;
+  
+  document.querySelectorAll('.shelf-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      currentShelf = chip.dataset.shelf;
+      renderShelves();
+      render();
+    });
+  });
+
+  const select = document.getElementById('shelfSelect');
+  const currentVal = select.value;
+  select.innerHTML = `<option value="">-- Без полки --</option>` + 
+    shelves.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  if (shelves.includes(currentVal)) select.value = currentVal;
 }
-applyTheme(localStorage.getItem(THEME_KEY) || 'light');
-document.getElementById('themeBtn').addEventListener('click', toggleTheme);
 
 const listEl = document.getElementById('bookList');
 const emptyEl = document.getElementById('empty');
 
 function applyFilters(arr) {
   return arr.filter(b => {
+    if (currentShelf !== 'all' && b.shelf !== currentShelf) return false;
     if (currentFilter === 'loaned' && !b.loan) return false;
     if (currentFilter !== 'all' && currentFilter !== 'loaned' && b.status !== currentFilter) return false;
     if (searchQuery) {
@@ -54,10 +80,7 @@ function applyFilters(arr) {
 function render() {
   const filtered = applyFilters(books);
   emptyEl.hidden = filtered.length > 0;
-  emptyEl.textContent = searchQuery
-    ? 'Ничего не найдено по запросу «' + searchQuery + '»'
-    : 'Пока пусто. Нажмите «+», чтобы добавить первую книгу.';
-
+  
   listEl.innerHTML = filtered.map(b => `
     <div class="book" data-id="${b.id}">
       <div class="book-cover" style="${b.cover ? `background-image:url('${b.cover}')` : ''}">
@@ -66,21 +89,18 @@ function render() {
       <div class="book-info">
         <div class="book-title">${escapeHtml(b.title)}</div>
         ${b.author ? `<div class="book-author">${escapeHtml(b.author)}</div>` : ''}
-        ${b.location ? `<div class="book-location">📍 ${escapeHtml(b.location)}</div>` : ''}
-        ${b.loan ? `<div class="book-loan">👤 У ${escapeHtml(b.loan.to)}${b.loan.note ? ' · ' + escapeHtml(b.loan.note) : ''}</div>` : ''}
+        ${b.shelf ? `<div class="book-location">📁 ${escapeHtml(b.shelf)}</div>` : ''}
+        ${b.loan ? `<div class="book-loan">👤 У ${escapeHtml(b.loan.to)}</div>` : ''}
         <div class="book-actions">
-          <button data-action="unread"  class="${b.status==='unread'?'active':''}">Не прочитано</button>
-          <button data-action="reading" class="${b.status==='reading'?'active':''}">Читаю</button>
-          <button data-action="read"    class="${b.status==='read'?'active':''}">Прочитано</button>
-          ${b.loan
-            ? `<button data-action="return" class="loan-btn">↩ Вернуть</button>`
-            : `<button data-action="loan" class="loan-btn">👤 Выдать</button>`}
-          <button data-action="delete" class="del">Удалить</button>
+          <button data-action="read" class="${b.status==='read'?'active':''}">✔️</button>
+          <button data-action="loan" class="loan-btn">${b.loan ? '↩️' : '👤'}</button>
+          <button data-action="delete" class="del">🗑️</button>
         </div>
       </div>
     </div>
   `).join('');
 }
+
 listEl.addEventListener('click', e => {
   const btn = e.target.closest('button[data-action]');
   if (!btn) return;
@@ -95,262 +115,145 @@ listEl.addEventListener('click', e => {
       save(); render();
     }
   } else if (action === 'loan') {
-    loanTarget = id;
-    document.getElementById('loanTo').value = '';
-    document.getElementById('loanNote').value = '';
-    document.getElementById('loanModal').hidden = false;
-  } else if (action === 'return') {
-    book.loan = null;
-    save(); render();
-    toast('Книга возвращена');
-  } else {
-    book.status = action;
+    if (book.loan) { book.loan = null; save(); render(); toast('Возвращено'); }
+    else {
+      loanTarget = id;
+      document.getElementById('loanTo').value = '';
+      document.getElementById('loanModal').hidden = false;
+    }
+  } else if (action === 'read') {
+    book.status = book.status === 'read' ? 'unread' : 'read';
     save(); render();
   }
 });
 
-document.getElementById('loanCancel').addEventListener('click', () => {
-  document.getElementById('loanModal').hidden = true;
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery = e.target.value.trim(); render();
 });
-document.getElementById('loanSave').addEventListener('click', () => {
-  const to = document.getElementById('loanTo').value.trim();
-  if (!to) return alert('Введите имя');
-  const book = books.find(b => b.id === loanTarget);
-  if (book) {
-    book.loan = { to, note: document.getElementById('loanNote').value.trim(), since: new Date().toISOString() };
-    save(); render();
-    toast(`Выдано: ${to}`);
-  }
-  document.getElementById('loanModal').hidden = true;
-});
-
 document.querySelectorAll('.filter').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.filter').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    currentFilter = btn.dataset.status;
-    render();
+    currentFilter = btn.dataset.status; render();
   });
 });
 
-document.getElementById('searchInput').addEventListener('input', e => {
-const menuEl = document.getElementById('menu');
-document.getElementById('menuBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  menuEl.hidden = !menuEl.hidden;
-});
-document.addEventListener('click', e => {
-  if (!menuEl.hidden && !menuEl.contains(e.target) && e.target.id !== 'menuBtn') {
-    menuEl.hidden = true;
-  }
-});
-
-document.getElementById('exportBtn').addEventListener('click', () => {
-  const data = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), books }, null, 2);
-  const blob = new Blob([data], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `library-backup-${new Date().toISOString().slice(0,10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  menuEl.hidden = true;
-  toast('Бэкап сохранён');
-});
-
-document.getElementById('importBtn').addEventListener('click', () => {
-  document.getElementById('importFile').click();
-  menuEl.hidden = true;
-});
-document.getElementById('importFile').addEventListener('change', e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(reader.result);
-      const incoming = Array.isArray(parsed) ? parsed : parsed.books;
-      if (!Array.isArray(incoming)) throw new Error('bad format');
-      if (!confirm(`Импортировать ${incoming.length} книг(и)? Текущие данные останутся, дубликаты по названию и автору будут пропущены.`)) return;
-      let added = 0;
-      incoming.forEach(b => {
-        if (!b.title) return;
-        const dup = books.some(x => x.title === b.title && (x.author || '') === (b.author || ''));
-        if (dup) return;
-        books.push({
-          id: b.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-          title: b.title,
-          author: b.author || '',
-          isbn: b.isbn || '',
-          location: b.location || '',
-          note: b.note || '',
-          cover: b.cover || '',
-          status: b.status || 'unread',
-          loan: b.loan || null,
-          addedAt: b.addedAt || new Date().toISOString(),
-        });
-        added++;
-      });
-      save(); render();
-      toast(`Импортировано: ${added}`);
-    } catch (err) {
-      alert('Не удалось прочитать файл: ' + err.message);
-    }
-    e.target.value = '';
-  };
-  reader.readAsText(file);
-});
-  searchQuery = e.target.value.trim();
-  render();
-});
 const modal = document.getElementById('modal');
-const openModal = () => { modal.hidden = false; setTimeout(() => document.getElementById('titleInput').focus(), 50); };
-const closeModal = () => {
+document.getElementById('addBtn').addEventListener('click', () => {
+  modal.hidden = false;
+  renderShelves();
+});
+document.getElementById('cancelBtn').addEventListener('click', () => {
   modal.hidden = true;
-  ['isbnInput','titleInput','authorInput','locationInput','noteInput']
-    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('searchResults').innerHTML = '';
+  ['titleInput','authorInput','isbnInput','locationInput','newShelfInput','titleSearchInput'].forEach(id => document.getElementById(id).value = '');
   window._pendingCover = '';
-};
-document.getElementById('addBtn').addEventListener('click', openModal);
-document.getElementById('cancelBtn').addEventListener('click', closeModal);
-modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
-
-if (new URLSearchParams(location.search).get('action') === 'add') {
-  setTimeout(openModal, 300);
-}
-
-async function lookupIsbn(isbn) {
-  const clean = String(isbn).replace(/[^0-9X]/gi, '');
-  if (!clean) return alert('Введите ISBN');
-  const btn = document.getElementById('lookupBtn');
-  const old = btn.textContent;
-  btn.textContent = '⏳'; btn.disabled = true;
+});
+document.getElementById('searchTitleBtn').addEventListener('click', async () => {
+  const q = document.getElementById('titleSearchInput').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('searchTitleBtn');
+  btn.textContent = '...'; btn.disabled = true;
   try {
-    const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${clean}&format=json&jscmd=data`);
+    const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=5`);
     const data = await res.json();
-    const book = data[`ISBN:${clean}`];
-    if (!book) return alert('Книга не найдена. Введите данные вручную.');
-    document.getElementById('isbnInput').value = clean;
-    document.getElementById('titleInput').value = book.title || '';
-    document.getElementById('authorInput').value = (book.authors || []).map(a => a.name).join(', ');
-    window._pendingCover = book.cover?.medium || book.cover?.small || '';
-    toast('Данные найдены!');
-  } catch (err) {
-    alert('Ошибка поиска. Проверьте интернет.');
+    const results = document.getElementById('searchResults');
+    results.innerHTML = data.docs.map(doc => `
+      <div class="search-item" data-title="${escapeHtml(doc.title)}" data-author="${escapeHtml((doc.author_name||[]).join(', '))}" data-cover="${doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : ''}" data-isbn="${doc.isbn ? doc.isbn[0] : ''}">
+        ${doc.cover_i ? `<img src="https://covers.openlibrary.org/b/id/${doc.cover_i}-S.jpg">` : '<div style="width:40px;height:60px;background:#333;border-radius:4px;"></div>'}
+        <div class="info">
+          <div class="title">${escapeHtml(doc.title)}</div>
+          <div class="author">${escapeHtml((doc.author_name||[]).join(', '))}</div>
+        </div>
+      </div>
+    `).join('');
+    
+    document.querySelectorAll('.search-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.getElementById('titleInput').value = item.dataset.title;
+        document.getElementById('authorInput').value = item.dataset.author;
+        document.getElementById('isbnInput').value = item.dataset.isbn;
+        window._pendingCover = item.dataset.cover;
+        document.getElementById('searchResults').innerHTML = '';
+      });
+    });
+  } catch (e) {
+    alert('Ошибка поиска');
   } finally {
-    btn.textContent = old; btn.disabled = false;
+    btn.textContent = '🔍 Найти'; btn.disabled = false;
   }
-}
-document.getElementById('lookupBtn').addEventListener('click', () => lookupIsbn(document.getElementById('isbnInput').value));
-
-const scanModal = document.getElementById('scanModal');
-
-async function loadQrLib() {
-  if (window.Html5Qrcode) return;
-  await new Promise((res, rej) => {
-    const s = document.createElement('script');
-    s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
-    s.onload = res;
-    s.onerror = () => rej(new Error('Не удалось загрузить сканер'));
-    document.head.appendChild(s);
-  });
-}
-
-async function startScan() {
-  try {
-    await loadQrLib();
-  } catch (e) {
-    return alert('Сканер недоступен. Проверьте интернет.');
-  }
-  scanModal.hidden = false;
-  const target = document.getElementById('scanner');
-  target.innerHTML = '';
-  scanner = new Html5Qrcode('scanner', { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E] });
-  try {
-    await scanner.start(
-      { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 280, height: 160 } },
-      (decodedText) => {
-        stopScan();
-        document.getElementById('isbnInput').value = decodedText;
-        lookupIsbn(decodedText);
-      },
-      () => {}
-    );
-  } catch (e) {
-    stopScan();
-    alert('Не удалось получить доступ к камере: ' + e.message);
-  }
-}
-
-async function stopScan() {
-  if (scanner) {
-    try { await scanner.stop(); await scanner.clear(); } catch (e) {}
-    scanner = null;
-  }
-  scanModal.hidden = true;
-}
-
-document.getElementById('scanBtn').addEventListener('click', startScan);
-document.getElementById('scanClose').addEventListener('click', stopScan);
-scanModal.addEventListener('click', e => { if (e.target === scanModal) stopScan(); });
+});
 
 document.getElementById('saveBtn').addEventListener('click', () => {
   const title = document.getElementById('titleInput').value.trim();
-  if (!title) return alert('Введите название книги');
+  if (!title) return alert('Введите название');
+  
+  let shelf = document.getElementById('shelfSelect').value;
+  const newShelf = document.getElementById('newShelfInput').value.trim();
+  if (newShelf) {
+    shelf = newShelf;
+    if (!shelves.includes(newShelf)) {
+      shelves.push(newShelf);
+      saveShelves();
+    }
+  }
+
   books.push({
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     title,
     author: document.getElementById('authorInput').value.trim(),
     isbn: document.getElementById('isbnInput').value.trim(),
     location: document.getElementById('locationInput').value.trim(),
-    note: document.getElementById('noteInput').value.trim(),
+    shelf: shelf,
     cover: window._pendingCover || '',
     status: 'unread',
     loan: null,
     addedAt: new Date().toISOString(),
   });
-  save(); render(); closeModal();
+  save(); render(); modal.hidden = true;
   toast('Книга добавлена');
 });
 
-document.getElementById('supportBtn').addEventListener('click', () => {
-  if (SUPPORT_URL.includes('...')) {
-    alert('Добавьте ссылку из ЮKassa в переменную SUPPORT_URL в app.js');
-    return;
+document.getElementById('loanCancel').addEventListener('click', () => document.getElementById('loanModal').hidden = true);
+document.getElementById('loanSave').addEventListener('click', () => {
+  const to = document.getElementById('loanTo').value.trim();
+  if (!to) return alert('Введите имя');
+  const book = books.find(b => b.id === loanTarget);
+  if (book) {
+    book.loan = { to, note: '', since: new Date().toISOString() };
+    save(); render(); toast(`Выдано: ${to}`);
   }
-  localStorage.setItem('supportClickedAt', Date.now());
+  document.getElementById('loanModal').hidden = true;
+});
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const data = JSON.stringify({ books, shelves }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `library-backup.json`; a.click();
+  toast('Бэкап сохранён');
+});
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (data.books) { books = data.books; save(); }
+      if (data.shelves) { shelves = data.shelves; saveShelves(); }
+      render(); renderShelves(); toast('Данные загружены');
+    } catch (err) { alert('Ошибка файла'); }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('supportBtn').addEventListener('click', () => {
+  if (SUPPORT_URL.includes('...')) return alert('Добавьте ссылку ЮKassa в app.js');
   window.open(SUPPORT_URL, '_blank');
 });
 
-window.addEventListener('focus', () => {
-  const t = +localStorage.getItem('supportClickedAt') || 0;
-  if (t && Date.now() - t > 5000 && Date.now() - t < 15 * 60 * 1000) {
-    localStorage.removeItem('supportClickedAt');
-    setTimeout(() => toast('Спасибо, если поддержали! 📖'), 400);
-  }
-});
-
-let deferredPrompt;
-const installBtn = document.getElementById('installBtn');
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  deferredPrompt = e;
-  installBtn.hidden = false;
-});
-installBtn.addEventListener('click', async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  installBtn.hidden = true;
-});
-
 render();
-
-// Принудительно закрываем все модалки при старте
-document.querySelectorAll('.modal').forEach(m => m.hidden = true);
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js');
-}
+renderShelves();
