@@ -347,8 +347,10 @@ installBtn.addEventListener('click', async () => {
 });
 
 render();
+
 // Принудительно закрываем все модалки при старте
 document.querySelectorAll('.modal').forEach(m => m.hidden = true);
+
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
 }
