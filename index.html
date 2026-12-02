@@ -19,9 +19,9 @@
     
     <div class="toolbar">
       <input id="searchInput" type="search" placeholder="🔍 Поиск по названию или автору">
+      <button id="advancedSearchBtn" class="icon-btn" title="Расширенный поиск">⚙️</button>
     </div>
 
-    <!-- Полки -->
     <div id="shelvesContainer" class="shelves-scroll"></div>
 
     <div class="filters">
@@ -30,6 +30,7 @@
       <button class="filter" data-status="reading">Читаю</button>
       <button class="filter" data-status="read">Прочитано</button>
       <button class="filter" data-status="loaned">Выданные</button>
+      <button class="filter" data-status="wishlist">Желаемое</button>
     </div>
 
     <main>
@@ -51,8 +52,20 @@
         <div class="stat-number" id="statRead">0</div>
       </div>
       <div class="stat-card">
+        <h3>В процессе</h3>
+        <div class="stat-number" id="statReading">0</div>
+      </div>
+      <div class="stat-card">
         <h3>Выдано</h3>
         <div class="stat-number" id="statLoaned">0</div>
+      </div>
+      <div class="stat-card goal-card">
+        <h3>Цель на год</h3>
+        <div class="goal-progress">
+          <div class="goal-bar" id="goalBar"></div>
+        </div>
+        <div class="goal-text" id="goalText">0 / 12 книг</div>
+        <button id="setGoalBtn" class="small-btn">Изменить цель</button>
       </div>
     </main>
   </div>
@@ -68,14 +81,21 @@
           <div class="subtitle">Помогите проекту развиваться</div>
         </div>
       </button>
-      <button id="exportBtn" class="settings-item">
+      <button id="exportJsonBtn" class="settings-item">
         <span class="icon">📤</span>
         <div class="text">
           <div class="title">Экспорт в JSON</div>
-          <div class="subtitle">Сохранить резервную копию</div>
+          <div class="subtitle">Полная резервная копия</div>
         </div>
       </button>
-      <button id="importBtn" class="settings-item">
+      <button id="exportCsvBtn" class="settings-item">
+        <span class="icon">📊</span>
+        <div class="text">
+          <div class="title">Экспорт в CSV</div>
+          <div class="subtitle">Таблица для Excel/Google Sheets</div>
+        </div>
+      </button>
+<button id="importBtn" class="settings-item">
         <span class="icon">📥</span>
         <div class="text">
           <div class="title">Импорт из JSON</div>
@@ -83,6 +103,17 @@
         </div>
       </button>
       <input type="file" id="importFile" accept="application/json" hidden>
+      
+      <div class="settings-item toggle-item">
+        <span class="icon">🌙</span>
+        <div class="text">
+          <div class="title">Тёмная тема</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="themeToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
     </main>
   </div>
 
@@ -108,7 +139,8 @@
       <input id="titleInput" placeholder="Название *" required>
       <input id="authorInput" placeholder="Автор">
       <input id="isbnInput" placeholder="ISBN" inputmode="numeric">
-      <input id="locationInput" placeholder="Где стоит (полка)">
+      <input id="locationInput" placeholder="Где стоит (полка, комната)">
+      <input id="textUrlInput" placeholder="Ссылка на текст книги (для чтения)">
       
       <select id="shelfSelect">
         <option value="">-- Без полки --</option>
@@ -117,18 +149,29 @@
         <input id="newShelfInput" placeholder="Или создайте новую полку...">
       </div>
 
+      <div class="rating-input">
+        <label>Оценка:</label>
+        <div class="stars" id="ratingStars">
+          <span data-value="1">★</span>
+          <span data-value="2">★</span>
+          <span data-value="3">★</span>
+          <span data-value="4">★</span>
+          <span data-value="5">★</span>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button id="cancelBtn">Отмена</button>
         <button id="saveBtn">Сохранить</button>
       </div>
     </div>
   </div>
-
-  <!-- МОДАЛКА ВЫДАЧИ -->
+<!-- МОДАЛКА ВЫДАЧИ -->
   <div id="loanModal" class="modal" hidden>
     <div class="modal-content">
       <h2>Кому выдали?</h2>
       <input id="loanTo" placeholder="Имя">
+      <input id="loanDate" type="date" placeholder="Дата возврата">
       <div class="modal-actions">
         <button id="loanCancel">Отмена</button>
         <button id="loanSave">Выдать</button>
@@ -136,7 +179,47 @@
     </div>
   </div>
 
-  <!-- Toast -->
+  <!-- МОДАЛКА ЗАМЕТОК/ЦИТАТ -->
+  <div id="notesModal" class="modal" hidden>
+    <div class="modal-content">
+      <h2 id="notesTitle">Заметки и цитаты</h2>
+      <div id="notesList" class="notes-list"></div>
+      <div class="modal-actions">
+        <button id="closeNotesBtn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЧИТАЛКА -->
+  <div id="readerModal" class="reader-modal" hidden>
+    <div class="reader-header">
+      <button id="closeReader">← Назад</button>
+      <h2 id="readerTitle">Название</h2>
+      <div class="reader-controls">
+        <button id="fontDecrease">A-</button>
+        <button id="fontIncrease">A+</button>
+        <button id="readerThemeToggle">🌙</button>
+        <button id="addQuoteBtn">📝</button>
+      </div>
+    </div>
+    <div class="reader-content" id="readerText" style="font-size: 1.1rem;">
+      Загрузка текста...
+    </div>
+  </div>
+
+  <!-- МОДАЛКА ЦЕЛИ -->
+  <div id="goalModal" class="modal" hidden>
+    <div class="modal-content">
+      <h2>Цель на год</h2>
+      <p>Сколько книг вы хотите прочитать в этом году?</p>
+      <input id="goalInput" type="number" min="1" max="365" value="12">
+      <div class="modal-actions">
+        <button id="goalCancel">Отмена</button>
+        <button id="goalSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden></div>
   <script src="app.js"></script>
 </body>

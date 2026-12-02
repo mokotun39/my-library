@@ -8,12 +8,20 @@
   --border: #3a3a3a;
   --danger: #e57373;
   --shadow: rgba(0,0,0,0.3);
+  --reader-bg: #1e1e1e;
+  --reader-text: #e0e0e0;
+}
+/* Светлая тема для читалки (Сепия) */
+body.light-reader {
+  --reader-bg: #f4ecd8;
+  --reader-text: #5b4636;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg); color: var(--text);
   min-height: 100vh; padding-bottom: 70px;
+  transition: background .2s, color .2s;
 }
 [hidden] { display: none !important; }
 
@@ -33,11 +41,16 @@ header button {
   width: 40px; height: 40px; font-size: 1.5rem; cursor: pointer;
 }
 
-.toolbar { padding: 12px 16px 0; }
+.toolbar { padding: 12px 16px 0; display: flex; gap: 8px; }
 #searchInput {
-  width: 100%; padding: 12px; border-radius: 12px;
+  flex: 1; padding: 12px; border-radius: 12px;
   border: 1px solid var(--border); background: var(--bg-card);
   color: var(--text); font-size: 1rem; outline: none;
+}
+.icon-btn {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; color: var(--text); font-size: 1.2rem;
+  width: 46px; cursor: pointer;
 }
 
 .shelves-scroll {
@@ -59,7 +72,6 @@ header button {
   font-size: 0.85rem; white-space: nowrap; cursor: pointer;
 }
 .filter.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-
 main { padding: 0 16px 20px; }
 .book {
   background: var(--bg-card); border-radius: 12px;
@@ -77,7 +89,8 @@ main { padding: 0 16px 20px; }
 .book-author { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 4px; }
 .book-location { font-size: 0.75rem; color: var(--accent); }
 .book-loan { font-size: 0.75rem; color: var(--danger); margin-top: 4px; font-weight: 600; }
-.book-actions { display: flex; gap: 6px; margin-top: auto; flex-wrap: wrap; }
+.book-rating { color: gold; font-size: 0.9rem; margin-top: 4px; }
+.book-actions { display: flex; gap: 6px; margin-top: auto; flex-wrap: wrap; align-items: center; }
 .book-actions button {
   font-size: 0.75rem; padding: 6px 10px; border-radius: 8px;
   border: 1px solid var(--border); background: transparent;
@@ -98,9 +111,21 @@ main { padding: 0 16px 20px; }
 .settings-item .title { font-size: 1rem; font-weight: 600; }
 .settings-item .subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
 
+/* Переключатель */
+.switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #555; transition: .4s; border-radius: 28px; }
+.slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+input:checked + .slider { background-color: var(--accent); }
 .stat-card { background: var(--bg-card); padding: 20px; border-radius: 12px; margin-bottom: 12px; text-align: center; }
 .stat-card h3 { font-size: 1rem; color: var(--text-muted); margin-bottom: 8px; }
 .stat-number { font-size: 2.5rem; font-weight: 700; color: var(--accent); }
+
+.goal-card { text-align: left; }
+.goal-progress { height: 10px; background: var(--border); border-radius: 5px; margin: 10px 0; overflow: hidden; }
+.goal-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.5s; }
+.goal-text { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 10px; }
+.small-btn { padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; border: none; background: var(--accent); color: #fff; cursor: pointer; }
 
 .bottom-nav {
   position: fixed; bottom: 0; left: 0; right: 0;
@@ -137,8 +162,8 @@ main { padding: 0 16px 20px; }
   flex: 1; padding: 14px; border-radius: 10px;
   border: none; font-weight: 600; cursor: pointer; font-size: 1rem;
 }
-#cancelBtn, #loanCancel { background: var(--border); color: var(--text); }
-#saveBtn, #loanSave { background: var(--accent); color: #fff; }
+#cancelBtn, #loanCancel, #goalCancel, #closeNotesBtn { background: var(--border); color: var(--text); }
+#saveBtn, #loanSave, #goalSave { background: var(--accent); color: #fff; }
 .search-box { display: flex; gap: 8px; }
 .search-box input { margin-bottom: 0; }
 .search-box button {
@@ -156,6 +181,42 @@ main { padding: 0 16px 20px; }
 .search-item .author { font-size: 0.8rem; color: var(--text-muted); }
 .new-shelf-row { display: flex; gap: 8px; margin-bottom: 12px; }
 .new-shelf-row input { margin-bottom: 0; }
+
+.rating-input { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.stars span { font-size: 1.5rem; color: #555; cursor: pointer; }
+.stars span.active { color: gold; }
+
+.notes-list { max-height: 300px; overflow-y: auto; margin-bottom: 16px; }
+.note-item { padding: 10px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.note-item .note-text { font-style: italic; color: var(--accent); }
+.note-item .note-date { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+/* ЧИТАЛКА */
+.reader-modal {
+  position: fixed; inset: 0; background: var(--reader-bg); color: var(--reader-text);
+  z-index: 2000; display: flex; flex-direction: column;
+}
+.reader-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px; padding-top: calc(16px + env(safe-area-inset-top));
+  background: var(--reader-bg); border-bottom: 1px solid var(--border);
+  color: var(--reader-text);
+}
+.reader-header button {
+  background: none; border: none; color: var(--reader-text);
+  font-size: 1rem; cursor: pointer; font-weight: 600;
+}
+.reader-header h2 { font-size: 1.1rem; max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-controls { display: flex; gap: 8px; }
+.reader-controls button {
+  background: var(--border); border: none; color: var(--text);
+  padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 0.9rem;
+}
+.reader-content {
+  padding: 24px; overflow-y: auto; flex: 1;
+  color: var(--reader-text); line-height: 1.6;
+  white-space: pre-wrap; font-family: Georgia, serif;
+}
 
 .toast {
   position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
