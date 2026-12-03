@@ -14,6 +14,7 @@ let currentBookId = null;
 let editingBookId = null;
 let readerTimerStart = null;
 let currentReaderBookId = null;
+let scanner = null; // Для камеры
 
 const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
 const saveShelves = () => localStorage.setItem(SHELVES_KEY, JSON.stringify(shelves));
@@ -302,6 +303,83 @@ document.getElementById('coverInput').addEventListener('change', e => {
   reader.readAsDataURL(file);
 });
 
+// --- СКАНЕР ISBN ---
+async function loadQrLib() {
+  if (window.Html5Qrcode) return;
+  await new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.onload = res;
+    s.onerror = () => rej(new Error('Не удалось загрузить сканер'));
+    document.head.appendChild(s);
+  });
+}
+
+document.getElementById('scanIsbnBtn').addEventListener('click', async () => {
+  try {
+    await loadQrLib();
+  } catch (e) {
+    return alert('Сканер недоступен. Проверьте интернет.');
+  }
+  
+  document.getElementById('modalScan').hidden = false;
+  const target = document.getElementById('scanner');
+  target.innerHTML = '';
+  
+  scanner = new Html5Qrcode('scanner', { formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E] });
+  
+  try {
+    await scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 280, height: 160 } },
+      async (decodedText) => {
+        await stopScan();
+        document.getElementById('inputIsbn').value = decodedText;
+        toast('Штрихкод считан. Ищем книгу...');
+        lookupIsbn(decodedText);
+      },
+      () => {}
+    );
+  } catch (e) {
+    await stopScan();
+    alert('Не удалось получить доступ к камере: ' + e.message);
+  }
+});
+
+async function stopScan() {
+  if (scanner) {
+    try { await scanner.stop(); await scanner.clear(); } catch (e) {}
+    scanner = null;
+  }
+  document.getElementById('modalScan').hidden = true;
+}
+document.getElementById('closeScanBtn').addEventListener('click', stopScan);
+
+async function lookupIsbn(isbn) {
+  try {
+    const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
+    const data = await res.json();
+    const book = data[`ISBN:${isbn}`];
+    if (book) {
+      document.getElementById('inputTitle').value = book.title;
+      document.getElementById('inputAuthor').value = (book.authors || []).map(a => a.name).join(', ');
+      if(book.cover) {
+        window._pendingCover = book.cover.medium;
+        document.getElementById('coverPreview').style.backgroundImage = `url('${book.cover.medium}')`;
+        document.getElementById('coverPreview').textContent = '';
+      }
+      if(book.excerpts && book.excerpts.length > 0) {
+         document.getElementById('inputDesc').value = book.excerpts[0].text;
+      } else {
+         autoFetchDescription();
+      }
+      toast('Книга найдена!');
+    } else {
+      toast('Книга не найдена в базе по ISBN. Заполните вручную.');
+    }
+  } catch(e) { toast('Ошибка поиска'); }
+}
+
 // --- АВТОМАТИЧЕСКАЯ ЗАГРУЗКА ОПИСАНИЯ ПРИ РУЧНОМ ВВОДЕ ---
 let manualFetchTimeout;
 const inputTitle = document.getElementById('inputTitle');
@@ -312,7 +390,6 @@ function autoFetchDescription() {
   const title = inputTitle.value.trim();
   const author = inputAuthor.value.trim();
   
-  // Если описание уже есть или название пустое, не ищем
   if (!title || inputDesc.value.trim() !== '') return;
 
   clearTimeout(manualFetchTimeout);
@@ -341,14 +418,12 @@ function autoFetchDescription() {
     } catch (e) {
       console.log('Auto-fetch description error:', e);
     }
-  }, 1500); // Ждем 1.5 секунды после окончания ввода
+  }, 1500);
 }
 
-// Вешаем события на ввод текста (с задержкой, чтобы не спамить сервер)
 inputTitle.addEventListener('blur', autoFetchDescription);
 inputAuthor.addEventListener('blur', autoFetchDescription);
 
-// Кнопка ручного поиска описания (на всякий случай)
 document.getElementById('fetchDescBtn').addEventListener('click', async () => {
   const title = inputTitle.value.trim();
   const author = inputAuthor.value.trim();
@@ -479,7 +554,6 @@ window.prefillFromSearch = async (title, author, cover, year, pages, isbn, publi
 
   toast('Загружаем описание и текст...');
 
-  // 1. Подтягиваем ОПИСАНИЕ
   if (workKey) {
     try {
       const res = await fetch(`https://openlibrary.org${workKey}.json`);
@@ -493,7 +567,6 @@ window.prefillFromSearch = async (title, author, cover, year, pages, isbn, publi
     } catch(e) { console.log('Ошибка загрузки описания'); }
   }
 
-  // 2. Подтягиваем ТЕКСТ
   try {
     const cleanQuery = (title + ' ' + author).replace(/[^\w\sа-яА-Я]/gi, ' ').trim();
     const gutenbergRes = await fetch(`https://gutendex.com/books?search=${encodeURIComponent(cleanQuery)}`);

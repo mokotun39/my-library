@@ -1,4 +1,4 @@
-const CACHE = 'library-v17'; // <-- Изменено на v17!
+const CACHE = 'library-v18'; // <-- Изменено на v18!
 const ASSETS = [
   './', './index.html', './style.css', './app.js', './manifest.json'
 ];
@@ -11,6 +11,6 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 self.addEventListener('fetch', e => {
-  if (e.request.url.includes('openlibrary.org') || e.request.url.includes('corsproxy.io') || e.request.url.includes('gutendex.com')) return;
+  if (e.request.url.includes('openlibrary.org') || e.request.url.includes('corsproxy.io') || e.request.url.includes('gutendex.com') || e.request.url.includes('unpkg.com')) return;
   e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request)));
 });

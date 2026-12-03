@@ -188,7 +188,16 @@
         <div class="form-group"><label>Год</label><input type="number" id="inputYear"></div>
         <div class="form-group"><label>Стр.</label><input type="number" id="inputPages"></div>
       </div>
-      <div class="form-group"><label>ISBN</label><input type="text" id="inputIsbn"></div>
+      
+      <!-- ИЗМЕНЕНО: Добавлена кнопка сканера -->
+      <div class="form-group">
+        <label>ISBN</label>
+        <div style="display:flex; gap: 10px;">
+          <input type="text" id="inputIsbn" style="flex:1;">
+          <button id="scanIsbnBtn" class="btn-secondary" style="width:auto; padding: 0 16px; font-size: 1.2rem;" title="Сканировать штрихкод">📷</button>
+        </div>
+      </div>
+
       <div class="form-group"><label>Издательство</label><input type="text" id="inputPublisher"></div>
       <div class="form-group"><label>Язык</label><input type="text" id="inputLanguage"></div>
       
@@ -230,6 +239,16 @@
         <button id="addNewShelfBtn" class="btn-primary" style="width: auto; padding: 0 16px;">Создать</button>
       </div>
       <button id="closeShelfManageBtn" class="btn-secondary" style="width: 100%; margin-top: 10px;">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- ИЗМЕНЕНО: МОДАЛКА СКАНЕРА -->
+  <div class="modal-overlay" id="modalScan" hidden>
+    <div class="bottom-sheet slide-up">
+      <div class="sheet-handle"></div>
+      <h2>Сканирование ISBN</h2>
+      <div id="scanner" style="width: 100%; border-radius: 12px; overflow: hidden; margin-bottom: 16px;"></div>
+      <button id="closeScanBtn" class="btn-secondary" style="width: 100%;">Отмена</button>
     </div>
   </div>
 
