@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#121212" id="themeColorMeta">
+  <meta name="theme-color" content="#121214" id="themeColorMeta">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -67,6 +67,10 @@
   <div id="screen-settings" class="screen">
     <header class="main-header"><h1>Настройки</h1></header>
     <main class="settings-list">
+      <button id="manageShelvesBtn" class="settings-item">
+        <span class="icon">📁</span>
+        <div class="text"><div class="title">Управление полками</div><div class="subtitle">Создать или удалить полки</div></div>
+      </button>
       <button id="supportBtn" class="settings-item">
         <span class="icon">📖</span>
         <div class="text"><div class="title">Поддержать на книжечку</div><div class="subtitle">Помогите проекту развиваться</div></div>
@@ -98,7 +102,6 @@
       <h1 class="detail-title" id="detailTitle">Название</h1>
       <p class="detail-author" id="detailAuthor">Автор</p>
       
-      <!-- ПРОГРЕСС ПОД ОБЛОЖКОЙ -->
       <div class="detail-progress-wrapper">
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="detailProgressFill"></div></div>
         <div class="progress-text" id="detailProgressText">0%</div>
@@ -121,9 +124,7 @@
 
         <div class="impressions-section">
           <h3>Впечатления</h3>
-          <div class="impressions-grid" id="impressionsGrid">
-            <!-- Генерируется в JS -->
-          </div>
+          <div class="impressions-grid" id="impressionsGrid"></div>
         </div>
 
         <div class="notes-section">
@@ -132,13 +133,9 @@
           <button id="saveNotesBtn" class="btn-secondary" style="margin-top: 8px; width: 100%;">Сохранить заметку</button>
         </div>
 
-        <div class="info-list" id="bookInfoList">
-          <!-- Генерируется в JS -->
-        </div>
+        <div class="info-list" id="bookInfoList"></div>
         
-        <div class="detail-description" id="bookDescription">
-          <!-- Генерируется в JS -->
-        </div>
+        <div class="detail-description" id="bookDescription"></div>
       </div>
 
       <!-- ВКЛАДКА ЧТЕНИЕ -->
@@ -151,6 +148,7 @@
       </div>
 
       <div class="detail-actions">
+        <button id="changeShelfBtn" class="btn-secondary">📁 Полка</button>
         <button id="deleteBookBtn" class="btn-secondary text-danger">🗑️ Удалить</button>
       </div>
     </div>
@@ -193,7 +191,15 @@
       <div class="form-group"><label>ISBN</label><input type="text" id="inputIsbn"></div>
       <div class="form-group"><label>Издательство</label><input type="text" id="inputPublisher"></div>
       <div class="form-group"><label>Язык</label><input type="text" id="inputLanguage"></div>
-      <div class="form-group"><label>Описание</label><textarea id="inputDesc" rows="3" style="width:100%; padding:14px; background:var(--bg); border:1px solid var(--border); border-radius:12px; color:var(--text); font-family:var(--font-ui); outline:none; resize:vertical;"></textarea></div>
+      
+      <div class="form-group">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label>Описание</label>
+          <button id="fetchDescBtn" class="btn-secondary" style="width:auto; padding:4px 8px; font-size:0.75rem; border-radius:8px; margin-bottom:4px;">🔍 Найти в сети</button>
+        </div>
+        <textarea id="inputDesc" rows="3" style="width:100%; padding:14px; background:var(--bg); border:1px solid var(--border); border-radius:12px; color:var(--text); font-family:var(--font-ui); outline:none; resize:vertical;"></textarea>
+      </div>
+
       <div class="form-group"><label>Ссылка на текст (TXT)</label><input type="url" id="inputTextUrl" placeholder="https://..."></div>
       
       <div class="form-group">
@@ -210,6 +216,20 @@
         <button id="cancelBookBtn" class="btn-secondary">Отмена</button>
         <button id="saveBookBtn" class="btn-primary">Сохранить</button>
       </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА УПРАВЛЕНИЯ ПОЛКАМИ -->
+  <div class="modal-overlay" id="modalShelfManage" hidden>
+    <div class="bottom-sheet slide-up">
+      <div class="sheet-handle"></div>
+      <h2>Управление полками</h2>
+      <div id="shelfListManage" style="margin-bottom: 20px; max-height: 40vh; overflow-y: auto;"></div>
+      <div class="new-shelf-row">
+        <input type="text" id="newShelfNameInput" placeholder="Название новой полки...">
+        <button id="addNewShelfBtn" class="btn-primary" style="width: auto; padding: 0 16px;">Создать</button>
+      </div>
+      <button id="closeShelfManageBtn" class="btn-secondary" style="width: 100%; margin-top: 10px;">Закрыть</button>
     </div>
   </div>
 

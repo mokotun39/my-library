@@ -63,7 +63,41 @@ function renderShelves() {
 
   const select = document.getElementById('inputShelf');
   select.innerHTML = `<option value="">-- Без полки --</option>` + shelves.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+
+  const manageList = document.getElementById('shelfListManage');
+  if(shelves.length === 0) {
+    manageList.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding: 20px 0;">У вас пока нет полок</p>';
+  } else {
+    manageList.innerHTML = shelves.map(s => `
+      <div class="shelf-manage-item">
+        <span>📁 ${escapeHtml(s.name)}</span>
+        <button onclick="deleteShelf('${s.id}')">✖</button>
+      </div>
+    `).join('');
+  }
 }
+
+window.deleteShelf = (id) => {
+  if(confirm('Удалить эту полку? Книги из нее переместятся в "Без полки".')) {
+    shelves = shelves.filter(s => s.id !== id);
+    books.forEach(b => { if(b.shelfId === id) b.shelfId = null; });
+    saveShelves(); save(); renderShelves(); renderBooks();
+  }
+};
+
+document.getElementById('manageShelvesBtn').addEventListener('click', () => {
+  renderShelves();
+  document.getElementById('modalShelfManage').hidden = false;
+});
+document.getElementById('closeShelfManageBtn').addEventListener('click', () => document.getElementById('modalShelfManage').hidden = true);
+document.getElementById('addNewShelfBtn').addEventListener('click', () => {
+  const name = document.getElementById('newShelfNameInput').value.trim();
+  if(!name) return;
+  shelves.push({ id: Date.now().toString(36), name });
+  document.getElementById('newShelfNameInput').value = '';
+  saveShelves(); renderShelves();
+  toast('Полка создана');
+});
 
 // --- ГЛАВНАЯ (КНИГИ) ---
 function renderBooks() {
@@ -154,6 +188,23 @@ window.openBookDetail = (id) => {
 
 document.getElementById('backFromDetail').addEventListener('click', () => switchScreen('screen-home'));
 document.getElementById('editBookBtn').addEventListener('click', () => openBookModal(currentBookId));
+
+document.getElementById('changeShelfBtn').addEventListener('click', () => {
+    const b = books.find(x => x.id === currentBookId);
+    if(!b) return;
+    if(shelves.length === 0) return alert('У вас пока нет полок. Создайте их в настройках.');
+    const shelfNames = shelves.map((s, i) => `${i+1}. ${s.name}`).join('\n');
+    const choice = prompt(`Введите номер полки для переноса (или 0, чтобы убрать с полки):\n${shelfNames}`);
+    if(choice === null) return;
+    const idx = parseInt(choice) - 1;
+    if(idx >= 0 && idx < shelves.length) {
+        b.shelfId = shelves[idx].id;
+    } else {
+        b.shelfId = null;
+    }
+    save(); renderBooks(); openBookDetail(b.id); toast('Полка изменена');
+});
+
 document.getElementById('deleteBookBtn').addEventListener('click', () => {
   if(confirm('Удалить книгу?')) {
     books = books.filter(x => x.id !== currentBookId);
@@ -251,8 +302,92 @@ document.getElementById('coverInput').addEventListener('change', e => {
   reader.readAsDataURL(file);
 });
 
+// --- АВТОМАТИЧЕСКАЯ ЗАГРУЗКА ОПИСАНИЯ ПРИ РУЧНОМ ВВОДЕ ---
+let manualFetchTimeout;
+const inputTitle = document.getElementById('inputTitle');
+const inputAuthor = document.getElementById('inputAuthor');
+const inputDesc = document.getElementById('inputDesc');
+
+function autoFetchDescription() {
+  const title = inputTitle.value.trim();
+  const author = inputAuthor.value.trim();
+  
+  // Если описание уже есть или название пустое, не ищем
+  if (!title || inputDesc.value.trim() !== '') return;
+
+  clearTimeout(manualFetchTimeout);
+  manualFetchTimeout = setTimeout(async () => {
+    try {
+      const q = encodeURIComponent(title + (author ? ' ' + author : ''));
+      const res = await fetch(`https://openlibrary.org/search.json?q=${q}&limit=1`);
+      const data = await res.json();
+      
+      if (data.docs && data.docs.length > 0) {
+        const workKey = data.docs[0].key;
+        if (workKey) {
+          const workRes = await fetch(`https://openlibrary.org${workKey}.json`);
+          const workData = await workRes.json();
+          
+          let desc = '';
+          if (typeof workData.description === 'string') desc = workData.description;
+          else if (workData.description && workData.description.value) desc = workData.description.value;
+          
+          if (desc && inputDesc.value.trim() === '') {
+            inputDesc.value = desc;
+            toast('Описание подтянулось автоматически');
+          }
+        }
+      }
+    } catch (e) {
+      console.log('Auto-fetch description error:', e);
+    }
+  }, 1500); // Ждем 1.5 секунды после окончания ввода
+}
+
+// Вешаем события на ввод текста (с задержкой, чтобы не спамить сервер)
+inputTitle.addEventListener('blur', autoFetchDescription);
+inputAuthor.addEventListener('blur', autoFetchDescription);
+
+// Кнопка ручного поиска описания (на всякий случай)
+document.getElementById('fetchDescBtn').addEventListener('click', async () => {
+  const title = inputTitle.value.trim();
+  const author = inputAuthor.value.trim();
+  const isbn = document.getElementById('inputIsbn').value.trim();
+  if(!title && !isbn) return alert('Сначала введите название или ISBN');
+  toast('Ищем описание...');
+  try {
+    let workKey = null;
+    if (isbn) {
+      const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
+      const data = await res.json();
+      const book = data[`ISBN:${isbn}`];
+      if (book && book.url) workKey = book.url.replace('https://openlibrary.org', '');
+    }
+    if (!workKey && title) {
+       const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(title+' '+author)}&limit=1`);
+       const data = await res.json();
+       if(data.docs && data.docs.length > 0) workKey = data.docs[0].key;
+    }
+    if (workKey) {
+      const res = await fetch(`https://openlibrary.org${workKey}.json`);
+      const data = await res.json();
+      let desc = '';
+      if (typeof data.description === 'string') desc = data.description;
+      else if (data.description && data.description.value) desc = data.description.value;
+      if(desc) {
+        inputDesc.value = desc;
+        toast('Описание найдено!');
+      } else {
+        toast('Описание не найдено');
+      }
+    } else {
+      toast('Книга не найдена в базе');
+    }
+  } catch(e) { toast('Ошибка сети'); }
+});
+
 document.getElementById('saveBookBtn').addEventListener('click', () => {
-  const title = document.getElementById('inputTitle').value.trim();
+  const title = inputTitle.value.trim();
   if(!title) return alert('Введите название');
   
   let shelfId = document.getElementById('inputShelf').value;
@@ -266,12 +401,12 @@ document.getElementById('saveBookBtn').addEventListener('click', () => {
 
   const pages = parseInt(document.getElementById('inputPages').value) || 0;
   const readingTime = pages > 0 ? Math.ceil(pages * 1.5) : 0;
-  const description = document.getElementById('inputDesc').value.trim() || window._pendingDescription || '';
+  const description = inputDesc.value.trim() || window._pendingDescription || '';
 
   if (editingBookId) {
     const b = books.find(x => x.id === editingBookId);
     Object.assign(b, {
-      title, shelfId: shelfId || null, author: document.getElementById('inputAuthor').value.trim(),
+      title, shelfId: shelfId || null, author: inputAuthor.value.trim(),
       year: document.getElementById('inputYear').value, pages,
       isbn: document.getElementById('inputIsbn').value.trim(), publisher: document.getElementById('inputPublisher').value.trim(),
       language: document.getElementById('inputLanguage').value.trim(), description,
@@ -282,7 +417,7 @@ document.getElementById('saveBookBtn').addEventListener('click', () => {
   } else {
     const newBook = {
       id: Date.now().toString(36), title, shelfId: shelfId || null,
-      author: document.getElementById('inputAuthor').value.trim(),
+      author: inputAuthor.value.trim(),
       year: document.getElementById('inputYear').value, pages,
       isbn: document.getElementById('inputIsbn').value.trim(), publisher: document.getElementById('inputPublisher').value.trim(),
       language: document.getElementById('inputLanguage').value.trim(), description,
@@ -329,8 +464,8 @@ document.getElementById('liveSearchInput').addEventListener('input', (e) => {
 
 window.prefillFromSearch = async (title, author, cover, year, pages, isbn, publisher, workKey) => {
   openBookModal();
-  document.getElementById('inputTitle').value = title;
-  document.getElementById('inputAuthor').value = author;
+  inputTitle.value = title;
+  inputAuthor.value = author;
   document.getElementById('inputYear').value = year;
   document.getElementById('inputPages').value = pages;
   document.getElementById('inputIsbn').value = isbn;
@@ -353,7 +488,7 @@ window.prefillFromSearch = async (title, author, cover, year, pages, isbn, publi
       if (typeof data.description === 'string') desc = data.description;
       else if (data.description && data.description.value) desc = data.description.value;
       
-      document.getElementById('inputDesc').value = desc;
+      inputDesc.value = desc;
       window._pendingDescription = desc;
     } catch(e) { console.log('Ошибка загрузки описания'); }
   }

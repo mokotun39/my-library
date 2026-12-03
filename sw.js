@@ -1,4 +1,4 @@
-const CACHE = 'library-v15'; // <-- Изменено на v15!
+const CACHE = 'library-v17'; // <-- Изменено на v17!
 const ASSETS = [
   './', './index.html', './style.css', './app.js', './manifest.json'
 ];
