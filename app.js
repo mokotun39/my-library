@@ -109,12 +109,10 @@ window.openBookDetail = (id) => {
   document.getElementById('detailProgressText').textContent = `${progress}%`;
   document.getElementById('readProgressLabel').textContent = `Вы прочитали ${progress}%`;
 
-  // Вкладка инфо
   document.querySelectorAll('.status-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.status === (b.status || 'unread'));
   });
 
-  // Впечатления
   const impressions = ['😍 Увлекательно', '😢 Трагично', '🤔 Есть над чем подумать', '💡 Вдохновляюще', '😌 Расслабляюще', '🤯 Захватывающе', '🏆 Шедевр', '📚 Полезно', '🥱 Скучно'];
   document.getElementById('impressionsGrid').innerHTML = impressions.map((imp, i) => {
     const isActive = b.impressions?.includes(i);
@@ -123,7 +121,6 @@ window.openBookDetail = (id) => {
 
   document.getElementById('bookNotesInput').value = b.notes || '';
 
-  // Инфо лист
   const info = [
     { icon: '🏢', label: 'Издательство', value: b.publisher },
     { icon: '📅', label: 'Год', value: b.year },
@@ -144,9 +141,15 @@ window.openBookDetail = (id) => {
 
   document.getElementById('bookDescription').innerHTML = b.description ? `<h3>Описание</h3><p>${escapeHtml(b.description)}</p>` : '';
   
-  // Кнопка чтения
   const readBtn = document.getElementById('startReadingBtn');
-  readBtn.style.display = b.textUrl ? 'block' : 'none';
+  readBtn.style.display = 'block'; 
+  if (!b.textUrl) {
+    readBtn.textContent = 'Добавьте ссылку на текст';
+    readBtn.style.opacity = '0.6';
+  } else {
+    readBtn.textContent = b.progress > 0 ? 'Продолжить чтение' : 'Начать чтение';
+    readBtn.style.opacity = '1';
+  }
 };
 
 document.getElementById('backFromDetail').addEventListener('click', () => switchScreen('screen-home'));
@@ -182,7 +185,6 @@ document.getElementById('saveNotesBtn').addEventListener('click', () => {
   save(); toast('Заметка сохранена');
 });
 
-// Вкладки
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -208,6 +210,7 @@ function openBookModal(editId = null) {
     document.getElementById('inputIsbn').value = b.isbn || '';
     document.getElementById('inputPublisher').value = b.publisher || '';
     document.getElementById('inputLanguage').value = b.language || '';
+    document.getElementById('inputDesc').value = b.description || '';
     document.getElementById('inputTextUrl').value = b.textUrl || '';
     document.getElementById('inputShelf').value = b.shelfId || '';
     if(b.cover) {
@@ -216,10 +219,11 @@ function openBookModal(editId = null) {
       window._pendingCover = b.cover;
     }
   } else {
-    ['inputTitle','inputAuthor','inputYear','inputPages','inputIsbn','inputPublisher','inputLanguage','inputTextUrl','newShelfInput'].forEach(id => document.getElementById(id).value = '');
+    ['inputTitle','inputAuthor','inputYear','inputPages','inputIsbn','inputPublisher','inputLanguage','inputDesc','inputTextUrl','newShelfInput'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('coverPreview').style.backgroundImage = 'none';
     document.getElementById('coverPreview').textContent = '📕';
     window._pendingCover = '';
+    window._pendingDescription = '';
   }
   modal.hidden = false;
 }
@@ -262,6 +266,7 @@ document.getElementById('saveBookBtn').addEventListener('click', () => {
 
   const pages = parseInt(document.getElementById('inputPages').value) || 0;
   const readingTime = pages > 0 ? Math.ceil(pages * 1.5) : 0;
+  const description = document.getElementById('inputDesc').value.trim() || window._pendingDescription || '';
 
   if (editingBookId) {
     const b = books.find(x => x.id === editingBookId);
@@ -269,7 +274,8 @@ document.getElementById('saveBookBtn').addEventListener('click', () => {
       title, shelfId: shelfId || null, author: document.getElementById('inputAuthor').value.trim(),
       year: document.getElementById('inputYear').value, pages,
       isbn: document.getElementById('inputIsbn').value.trim(), publisher: document.getElementById('inputPublisher').value.trim(),
-      language: document.getElementById('inputLanguage').value.trim(), textUrl: document.getElementById('inputTextUrl').value.trim(),
+      language: document.getElementById('inputLanguage').value.trim(), description,
+      textUrl: document.getElementById('inputTextUrl').value.trim(),
       cover: window._pendingCover || '', readingTime
     });
     save(); renderBooks(); document.getElementById('modalBook').hidden = true; openBookDetail(editingBookId);
@@ -279,7 +285,8 @@ document.getElementById('saveBookBtn').addEventListener('click', () => {
       author: document.getElementById('inputAuthor').value.trim(),
       year: document.getElementById('inputYear').value, pages,
       isbn: document.getElementById('inputIsbn').value.trim(), publisher: document.getElementById('inputPublisher').value.trim(),
-      language: document.getElementById('inputLanguage').value.trim(), textUrl: document.getElementById('inputTextUrl').value.trim(),
+      language: document.getElementById('inputLanguage').value.trim(), description,
+      textUrl: document.getElementById('inputTextUrl').value.trim(),
       cover: window._pendingCover || '', readingTime, status: 'unread', progress: 0, addedAt: new Date().toISOString()
     };
     books.push(newBook);
@@ -303,7 +310,7 @@ document.getElementById('liveSearchInput').addEventListener('input', (e) => {
       const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=10`);
       const data = await res.json();
       resultsEl.innerHTML = data.docs.map(doc => `
-        <div class="book-card" onclick="prefillFromSearch('${escapeHtml(doc.title)}', '${escapeHtml((doc.author_name||[]).join(', '))}', '${doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : ''}', '${doc.first_publish_year || ''}', '${doc.number_of_pages_median || ''}', '${doc.isbn ? doc.isbn[0] : ''}', '${escapeHtml(doc.publisher ? doc.publisher[0] : '')}')">
+        <div class="book-card" onclick="prefillFromSearch('${escapeHtml(doc.title)}', '${escapeHtml((doc.author_name||[]).join(', '))}', '${doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : ''}', '${doc.first_publish_year || ''}', '${doc.number_of_pages_median || ''}', '${doc.isbn ? doc.isbn[0] : ''}', '${escapeHtml(doc.publisher ? doc.publisher[0] : '')}', '${doc.key}')">
           <div class="book-cover" style="${doc.cover_i ? `background-image:url('https://covers.openlibrary.org/b/id/${doc.cover_i}-S.jpg')` : ''}">${doc.cover_i ? '' : '📕'}</div>
           <div class="book-info">
             <div class="book-title">${escapeHtml(doc.title)}</div>
@@ -317,10 +324,10 @@ document.getElementById('liveSearchInput').addEventListener('input', (e) => {
     } finally {
       spinner.classList.add('hidden');
     }
-  }, 500); // Debounce 500ms
+  }, 500);
 });
 
-window.prefillFromSearch = (title, author, cover, year, pages, isbn, publisher) => {
+window.prefillFromSearch = async (title, author, cover, year, pages, isbn, publisher, workKey) => {
   openBookModal();
   document.getElementById('inputTitle').value = title;
   document.getElementById('inputAuthor').value = author;
@@ -328,10 +335,50 @@ window.prefillFromSearch = (title, author, cover, year, pages, isbn, publisher) 
   document.getElementById('inputPages').value = pages;
   document.getElementById('inputIsbn').value = isbn;
   document.getElementById('inputPublisher').value = publisher;
+  
   if(cover) {
     window._pendingCover = cover;
     document.getElementById('coverPreview').style.backgroundImage = `url('${cover}')`;
     document.getElementById('coverPreview').textContent = '';
+  }
+
+  toast('Загружаем описание и текст...');
+
+  // 1. Подтягиваем ОПИСАНИЕ
+  if (workKey) {
+    try {
+      const res = await fetch(`https://openlibrary.org${workKey}.json`);
+      const data = await res.json();
+      let desc = '';
+      if (typeof data.description === 'string') desc = data.description;
+      else if (data.description && data.description.value) desc = data.description.value;
+      
+      document.getElementById('inputDesc').value = desc;
+      window._pendingDescription = desc;
+    } catch(e) { console.log('Ошибка загрузки описания'); }
+  }
+
+  // 2. Подтягиваем ТЕКСТ
+  try {
+    const cleanQuery = (title + ' ' + author).replace(/[^\w\sа-яА-Я]/gi, ' ').trim();
+    const gutenbergRes = await fetch(`https://gutendex.com/books?search=${encodeURIComponent(cleanQuery)}`);
+    const gutenbergData = await gutenbergRes.json();
+    
+    if (gutenbergData.results && gutenbergData.results.length > 0) {
+      const book = gutenbergData.results[0];
+      const txtKey = Object.keys(book.formats).find(key => key.includes('text/plain'));
+      if (txtKey) {
+        document.getElementById('inputTextUrl').value = book.formats[txtKey];
+        toast('Найден бесплатный текст книги!');
+      } else {
+        toast('Описание загружено. Текст не найден.');
+      }
+    } else {
+      toast('Описание загружено. Текст не найден.');
+    }
+  } catch(e) {
+    console.log('Ошибка поиска текста');
+    toast('Описание загружено.');
   }
 };
 
@@ -342,7 +389,7 @@ let brightness = 0;
 
 document.getElementById('startReadingBtn').addEventListener('click', () => {
   const b = books.find(x => x.id === currentBookId);
-  if(!b || !b.textUrl) return;
+  if(!b || !b.textUrl) return alert('У этой книги нет ссылки на текст. Нажмите "Изменить" (✏️) и добавьте ссылку.');
   
   currentReaderBookId = b.id;
   document.getElementById('readerModal').hidden = false;
@@ -350,7 +397,6 @@ document.getElementById('startReadingBtn').addEventListener('click', () => {
   const textEl = document.getElementById('readerText');
   textEl.innerHTML = '<p style="text-align:center;">Загрузка текста...</p>';
   
-  // Автоматический таймер
   readerTimerStart = Date.now();
 
   fetch(`https://corsproxy.io/?${encodeURIComponent(b.textUrl)}`)
@@ -359,7 +405,6 @@ document.getElementById('startReadingBtn').addEventListener('click', () => {
       const paragraphs = text.split('\n').filter(p => p.trim() !== '');
       textEl.innerHTML = paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('');
       
-      // Восстановление прогресса
       setTimeout(() => {
         if (b.progress > 0) {
           const scrollWidth = textEl.scrollWidth - textEl.clientWidth;
@@ -375,7 +420,6 @@ document.getElementById('startReadingBtn').addEventListener('click', () => {
 document.getElementById('closeReader').addEventListener('click', () => {
   document.getElementById('readerModal').hidden = true;
   
-  // Сохранение времени
   if (readerTimerStart) {
     const mins = Math.floor((Date.now() - readerTimerStart) / 60000);
     if (mins > 0) {
@@ -387,22 +431,20 @@ document.getElementById('closeReader').addEventListener('click', () => {
     readerTimerStart = null;
   }
 
-  // Сохранение прогресса
   const textEl = document.getElementById('readerText');
   if (currentReaderBookId && textEl.scrollWidth > textEl.clientWidth) {
     const scrollWidth = textEl.scrollWidth - textEl.clientWidth;
     const progress = Math.min(100, Math.round((textEl.scrollLeft / scrollWidth) * 100));
     const b = books.find(x => x.id === currentReaderBookId);
     if (b) {
-      b.progress = Math.max(b.progress || 0, progress); // Сохраняем максимальный прогресс
+      b.progress = Math.max(b.progress || 0, progress);
       if (b.progress === 100) b.status = 'read';
       save();
-      if (currentBookId === b.id) openBookDetail(b.id); // Обновляем карточку, если она открыта
+      if (currentBookId === b.id) openBookDetail(b.id);
     }
   }
 });
 
-// Настройки читалки
 document.getElementById('readerText').addEventListener('click', () => {
   isHeaderVisible = !isHeaderVisible;
   document.getElementById('readerHeader').classList.toggle('hidden-header', !isHeaderVisible);

@@ -193,6 +193,7 @@
       <div class="form-group"><label>ISBN</label><input type="text" id="inputIsbn"></div>
       <div class="form-group"><label>Издательство</label><input type="text" id="inputPublisher"></div>
       <div class="form-group"><label>Язык</label><input type="text" id="inputLanguage"></div>
+      <div class="form-group"><label>Описание</label><textarea id="inputDesc" rows="3" style="width:100%; padding:14px; background:var(--bg); border:1px solid var(--border); border-radius:12px; color:var(--text); font-family:var(--font-ui); outline:none; resize:vertical;"></textarea></div>
       <div class="form-group"><label>Ссылка на текст (TXT)</label><input type="url" id="inputTextUrl" placeholder="https://..."></div>
       
       <div class="form-group">
@@ -237,9 +238,7 @@
       </div>
     </div>
     <div id="brightnessOverlay" class="brightness-overlay"></div>
-    <div class="reader-content" id="readerText">
-      <!-- Текст рендерится тут -->
-    </div>
+    <div class="reader-content" id="readerText"></div>
   </div>
 
   <div id="toast" class="toast" hidden></div>
