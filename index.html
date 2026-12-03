@@ -3,234 +3,242 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#1e1e1e" id="themeColorMeta">
+  <meta name="theme-color" content="#121212" id="themeColorMeta">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <title>Моя Библиотека</title>
 </head>
 <body>
-  <!-- ЭКРАН: ГЛАВНАЯ (Все книги) -->
-  <div id="screen-main" class="screen active">
-    <header>
+  <!-- ЭКРАН: ГЛАВНАЯ (ВСЕ КНИГИ) -->
+  <div id="screen-home" class="screen active">
+    <header class="main-header">
       <h1>Все книги</h1>
       <button id="addBtn" class="fab-btn">+</button>
     </header>
-    
-    <div class="toolbar">
-      <input id="searchInput" type="search" placeholder="🔍 Поиск по названию или автору">
-      <button id="filterBtn" class="icon-btn" title="Фильтры">⚙️</button>
-    </div>
-
     <div id="shelvesContainer" class="shelves-scroll"></div>
-
-    <main>
-      <div id="bookList" class="books-grid"></div>
-      <div id="empty" class="empty">Пока пусто. Нажмите «+», чтобы добавить книгу.</div>
-    </main>
+    <main class="books-list" id="booksList"></main>
   </div>
 
-  <!-- ЭКРАН: КАРТОЧКА КНИГИ (Детали) -->
-  <div id="screen-detail" class="screen full-screen">
-    <header class="transparent-header">
-      <button id="backFromDetail" class="back-btn">← Назад</button>
-      <button id="editBookBtn" class="icon-btn">✏️</button>
-    </header>
-    <div class="detail-content" id="detailContent">
-      <!-- Рендерится через JS -->
+  <!-- ЭКРАН: ПОИСК -->
+  <div id="screen-search" class="screen">
+    <header class="main-header"><h1>Поиск книг</h1></header>
+    <div class="search-container" style="padding-top: 10px;">
+      <div class="search-bar">
+        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="liveSearchInput" placeholder="Введите название или автора..." autocomplete="off">
+        <div id="searchSpinner" class="spinner hidden"></div>
+      </div>
     </div>
+    <main class="books-list" id="searchResultsList" style="margin-top: 10px;"></main>
   </div>
 
   <!-- ЭКРАН: СТАТИСТИКА -->
   <div id="screen-stats" class="screen">
-    <header><h1>Статистика</h1></header>
-    <main>
+    <header class="main-header"><h1>Статистика</h1></header>
+    <main style="padding: 16px;">
       <div class="stat-row">
-        <div class="stat-card">
-          <h3>Всего</h3>
-          <div class="stat-number" id="statTotal">0</div>
-        </div>
-        <div class="stat-card">
-          <h3>Прочитано</h3>
-          <div class="stat-number" id="statRead">0</div>
-        </div>
+        <div class="stat-card"><h3>Всего книг</h3><div class="stat-number" id="statTotal">0</div></div>
+        <div class="stat-card"><h3>Прочитано</h3><div class="stat-number" id="statRead">0</div></div>
       </div>
-      
-      <div class="stat-card goal-card">
+      <div class="stat-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
           <h3>Цель на год</h3>
-          <button id="setGoalBtn" class="small-btn">Изменить</button>
+          <button id="setGoalBtn" class="btn-secondary" style="padding: 4px 10px; font-size: 0.8rem; width: auto;">Изменить</button>
         </div>
-        <div class="goal-progress">
-          <div class="goal-bar" id="goalBar"></div>
-        </div>
-        <div class="goal-text" id="goalText">0 / 12 книг</div>
+        <div class="goal-progress"><div class="goal-bar" id="goalBar"></div></div>
+        <div class="goal-text" id="goalText" style="margin-top: 8px;">0 / 12 книг</div>
       </div>
-
       <div class="stat-card">
-        <h3>Календарь чтения (минуты)</h3>
+        <h3>Время за чтением (мин)</h3>
         <div id="readingCalendar" class="calendar-grid"></div>
       </div>
-
       <div class="stat-card">
-        <h3>Общее время за чтением</h3>
-        <div class="stat-number" id="statTotalTime" style="font-size: 2rem;">0 ч 0 мин</div>
+        <h3>Общее время</h3>
+        <div class="stat-number" id="statTotalTime" style="font-size: 1.8rem; color: var(--accent);">0 ч 0 мин</div>
       </div>
     </main>
   </div>
-<!-- ЭКРАН: НАСТРОЙКИ -->
+
+  <!-- ЭКРАН: НАСТРОЙКИ -->
   <div id="screen-settings" class="screen">
-    <header><h1>Настройки</h1></header>
+    <header class="main-header"><h1>Настройки</h1></header>
     <main class="settings-list">
       <button id="supportBtn" class="settings-item">
         <span class="icon">📖</span>
-        <div class="text">
-          <div class="title">Поддержать на книжечку</div>
-          <div class="subtitle">Помогите проекту развиваться</div>
-        </div>
+        <div class="text"><div class="title">Поддержать на книжечку</div><div class="subtitle">Помогите проекту развиваться</div></div>
       </button>
       <button id="exportJsonBtn" class="settings-item">
         <span class="icon">📤</span>
-        <div class="text">
-          <div class="title">Экспорт в JSON</div>
-          <div class="subtitle">Полная резервная копия</div>
-        </div>
-      </button>
-      <button id="exportCsvBtn" class="settings-item">
-        <span class="icon">📊</span>
-        <div class="text">
-          <div class="title">Экспорт в CSV</div>
-          <div class="subtitle">Таблица для Excel</div>
-        </div>
+        <div class="text"><div class="title">Экспорт в JSON</div><div class="subtitle">Резервная копия данных</div></div>
       </button>
       <button id="importBtn" class="settings-item">
         <span class="icon">📥</span>
-        <div class="text">
-          <div class="title">Импорт из JSON</div>
-          <div class="subtitle">Восстановить данные</div>
-        </div>
+        <div class="text"><div class="title">Импорт из JSON</div><div class="subtitle">Восстановить библиотеку</div></div>
       </button>
       <input type="file" id="importFile" accept="application/json" hidden>
     </main>
   </div>
 
-  <!-- НИЖНЕЕ МЕНЮ -->
-  <footer class="bottom-nav" id="bottomNav">
-    <button class="nav-btn active" data-target="screen-main">🏠</button>
-    <button class="nav-btn" data-target="screen-stats">📊</button>
-    <button class="nav-btn" data-target="screen-settings">⚙️</button>
-  </footer>
-
-  <!-- МОДАЛКА ДОБАВЛЕНИЯ/РЕДАКТИРОВАНИЯ -->
-  <div id="modal" class="modal" hidden>
-    <div class="modal-content slide-up">
-      <div class="modal-handle"></div>
-      <h2 id="modalTitle">Новая книга</h2>
+  <!-- ЭКРАН: ДЕТАЛИ КНИГИ -->
+  <div id="screen-detail" class="screen">
+    <div class="detail-hero">
+      <div class="detail-blur-bg" id="detailBlurBg"></div>
+      <header class="detail-header">
+        <button id="backFromDetail" class="back-btn">←</button>
+        <button id="editBookBtn" class="back-btn">✏️</button>
+      </header>
+      <img src="" id="detailCover" class="detail-cover" alt="Cover">
+    </div>
+    
+    <div class="detail-body">
+      <h1 class="detail-title" id="detailTitle">Название</h1>
+      <p class="detail-author" id="detailAuthor">Автор</p>
       
-      <div class="search-box">
-        <input id="titleSearchInput" placeholder="Поиск по названию (OpenLibrary)...">
-        <button id="searchTitleBtn" class="btn-primary">🔍</button>
-        <button id="scanIsbnBtn" class="btn-primary" style="background: var(--text-muted);">📷</button>
+      <!-- ПРОГРЕСС ПОД ОБЛОЖКОЙ -->
+      <div class="detail-progress-wrapper">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="detailProgressFill"></div></div>
+        <div class="progress-text" id="detailProgressText">0%</div>
       </div>
-      <div id="searchResults" class="search-results"></div>
-      <hr>
-      
-      <div class="cover-upload-row">
-        <div class="cover-preview" id="coverPreview">📕</div>
-        <div>
-          <label for="coverInput" class="small-btn" style="display:inline-block; cursor:pointer;">Загрузить фото обложки</label>
-          <input type="file" id="coverInput" accept="image/*" hidden>
+
+      <div class="detail-tabs">
+        <button class="tab-btn active" data-tab="info">Инфо</button>
+        <button class="tab-btn" data-tab="read">Чтение</button>
+      </div>
+
+      <!-- ВКЛАДКА ИНФО -->
+      <div class="tab-content active" id="tab-info">
+        <div class="status-section">
+          <div class="status-buttons">
+            <button class="status-btn" data-status="unread">Не прочитано</button>
+            <button class="status-btn" data-status="reading">Читаю</button>
+            <button class="status-btn" data-status="read">Прочитано</button>
+          </div>
+        </div>
+
+        <div class="impressions-section">
+          <h3>Впечатления</h3>
+          <div class="impressions-grid" id="impressionsGrid">
+            <!-- Генерируется в JS -->
+          </div>
+        </div>
+
+        <div class="notes-section">
+          <h3>Заметки о чтении</h3>
+          <textarea id="bookNotesInput" placeholder="О чем эта книга? Запишите свои мысли..."></textarea>
+          <button id="saveNotesBtn" class="btn-secondary" style="margin-top: 8px; width: 100%;">Сохранить заметку</button>
+        </div>
+
+        <div class="info-list" id="bookInfoList">
+          <!-- Генерируется в JS -->
+        </div>
+        
+        <div class="detail-description" id="bookDescription">
+          <!-- Генерируется в JS -->
         </div>
       </div>
 
-      <input id="titleInput" placeholder="Название *" required>
-      <input id="authorInput" placeholder="Автор">
-      <input id="isbnInput" placeholder="ISBN" inputmode="numeric">
-      
-      <div class="row-inputs">
-        <input id="yearInput" placeholder="Год" type="number">
-        <input id="pagesInput" placeholder="Стр." type="number">
-      </div>
-      
-      <textarea id="descInput" placeholder="Аннотация" rows="3"></textarea>
-      <input id="textUrlInput" placeholder="Ссылка на текст (TXT/EPUB)">
-      
-      <select id="shelfSelect">
-        <option value="">-- Без полки --</option>
-      </select>
-
-      <div class="rating-input">
-        <label>Оценка:</label>
-        <div class="stars" id="ratingStars">
-          <span data-value="1">★</span>
-          <span data-value="2">★</span>
-          <span data-value="3">★</span>
-          <span data-value="4">★</span>
-          <span data-value="5">★</span>
+      <!-- ВКЛАДКА ЧТЕНИЕ -->
+      <div class="tab-content" id="tab-read">
+        <div style="text-align: center; padding: 20px 0;">
+          <div style="font-size: 3rem; margin-bottom: 16px;">📖</div>
+          <div style="font-size: 1.2rem; margin-bottom: 20px;" id="readProgressLabel">Вы прочитали 0%</div>
+          <button id="startReadingBtn" class="btn-primary" style="width: 100%; padding: 16px; font-size: 1.1rem;">Начать чтение</button>
         </div>
       </div>
 
-      <div class="modal-actions">
-        <button id="cancelBtn" class="btn-secondary">Отмена</button>
-        <button id="saveBtn" class="btn-primary">Сохранить</button>
+      <div class="detail-actions">
+        <button id="deleteBookBtn" class="btn-secondary text-danger">🗑️ Удалить</button>
       </div>
     </div>
   </div>
-<!-- МОДАЛКА ПОЛОК -->
-  <div id="shelfModal" class="modal" hidden>
-    <div class="modal-content slide-up">
-      <h2>Управление полками</h2>
-      <div class="new-shelf-row">
-        <input id="newShelfInput" placeholder="Название новой полки...">
-        <button id="createShelfBtn" class="btn-primary">Создать</button>
+
+  <!-- НИЖНЕЕ МЕНЮ -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-target="screen-home">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </button>
+    <button class="nav-item" data-target="screen-search">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </button>
+    <button class="nav-item" data-target="screen-stats">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+    </button>
+    <button class="nav-item" data-target="screen-settings">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </nav>
+
+  <!-- МОДАЛКА ДОБАВЛЕНИЯ / РЕДАКТИРОВАНИЯ -->
+  <div class="modal-overlay" id="modalBook" hidden>
+    <div class="bottom-sheet slide-up">
+      <div class="sheet-handle"></div>
+      <h2 id="modalTitle">Новая книга</h2>
+      
+      <div class="cover-upload-row">
+        <div class="cover-preview" id="coverPreview">📕</div>
+        <label for="coverInput" class="btn-secondary" style="cursor:pointer; text-align:center;">Загрузить обложку</label>
+        <input type="file" id="coverInput" accept="image/*" hidden>
       </div>
-      <div id="shelfManageList" class="shelf-manage-list"></div>
+
+      <div class="form-group"><label>Название *</label><input type="text" id="inputTitle" required></div>
+      <div class="form-group"><label>Автор</label><input type="text" id="inputAuthor"></div>
+      <div class="row-inputs">
+        <div class="form-group"><label>Год</label><input type="number" id="inputYear"></div>
+        <div class="form-group"><label>Стр.</label><input type="number" id="inputPages"></div>
+      </div>
+      <div class="form-group"><label>ISBN</label><input type="text" id="inputIsbn"></div>
+      <div class="form-group"><label>Издательство</label><input type="text" id="inputPublisher"></div>
+      <div class="form-group"><label>Язык</label><input type="text" id="inputLanguage"></div>
+      <div class="form-group"><label>Ссылка на текст (TXT)</label><input type="url" id="inputTextUrl" placeholder="https://..."></div>
+      
+      <div class="form-group">
+        <label>Полка</label>
+        <select id="inputShelf">
+          <option value="">-- Без полки --</option>
+        </select>
+      </div>
+      <div class="new-shelf-row">
+        <input type="text" id="newShelfInput" placeholder="Или создайте новую...">
+      </div>
+
       <div class="modal-actions">
-        <button id="closeShelfBtn" class="btn-secondary">Закрыть</button>
+        <button id="cancelBookBtn" class="btn-secondary">Отмена</button>
+        <button id="saveBookBtn" class="btn-primary">Сохранить</button>
       </div>
     </div>
   </div>
 
   <!-- МОДАЛКА ЦЕЛИ -->
-  <div id="goalModal" class="modal" hidden>
-    <div class="modal-content slide-up">
+  <div class="modal-overlay" id="modalGoal" hidden>
+    <div class="bottom-sheet slide-up" style="max-width: 400px; margin: 0 auto;">
       <h2>Цель на год</h2>
-      <input id="goalInput" type="number" min="1" max="365" value="12">
+      <div class="form-group"><input type="number" id="goalInput" min="1" max="365" value="12"></div>
       <div class="modal-actions">
-        <button id="goalCancel" class="btn-secondary">Отмена</button>
-        <button id="goalSave" class="btn-primary">Сохранить</button>
+        <button id="cancelGoalBtn" class="btn-secondary">Отмена</button>
+        <button id="saveGoalBtn" class="btn-primary">Сохранить</button>
       </div>
-    </div>
-  </div>
-
-  <!-- СКАНЕР ШТРИХКОДА -->
-  <div id="scanModal" class="modal" hidden>
-    <div class="modal-content slide-up">
-      <h2>Сканирование ISBN</h2>
-      <div id="scanner" style="width: 100%; border-radius: 12px; overflow: hidden; margin-bottom: 12px;"></div>
-      <button id="scanClose" class="btn-secondary" style="width: 100%;">Отмена</button>
     </div>
   </div>
 
   <!-- ЧИТАЛКА -->
   <div id="readerModal" class="reader-modal" hidden>
     <div class="reader-header" id="readerHeader">
-      <button id="closeReader">← Библиотека</button>
+      <button id="closeReader">← Назад</button>
       <h2 id="readerTitle">Название</h2>
       <div class="reader-controls">
         <button id="fontDecrease">A-</button>
         <button id="fontIncrease">A+</button>
         <button id="readerThemeToggle">☀️</button>
         <button id="brightnessBtn">🔆</button>
-        <button id="timerBtn" class="timer-btn">⏱️ 0:00</button>
       </div>
     </div>
     <div id="brightnessOverlay" class="brightness-overlay"></div>
     <div class="reader-content" id="readerText">
-      <!-- Сюда рендерится текст с колонками -->
+      <!-- Текст рендерится тут -->
     </div>
   </div>
 
